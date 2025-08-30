@@ -9,21 +9,27 @@ axios.defaults.withCredentials = true;
 export const checkAuthStatus = createAsyncThunk(
   "auth/checkStatus",
   async (_, { rejectWithValue }) => {
-    // TODO: Implement authentication status check
-    // 1. Make a GET request to /auth/check
-    // 2. Return the response data
-    // 3. Handle errors appropriately
+    try {
+      const response = await axios.get(`${BASE_URL}/auth/me`);
+      return response.data.user;
+    } catch (error) {
+      console.error("Error checking auth status:", error);
+      return rejectWithValue(error.response?.data?.message || error.message);
+    }
   }
-);
+)
 
 // TODO: Implement login thunk
 export const login = createAsyncThunk(
   "auth/login",
-  async (credentials, { rejectWithValue }) => {
-    // TODO: Implement login functionality
-    // 1. Make a POST request to /auth/login with credentials
-    // 2. Return the response data
-    // 3. Handle errors appropriately
+  async (userData,) => {
+    try {
+      const response = await axios.post(`${BASE_URL}/auth/login`, userData);
+      return response.data;
+    } catch (error) {
+      throw error
+      
+    }
   }
 );
 
@@ -31,27 +37,31 @@ export const login = createAsyncThunk(
 export const register = createAsyncThunk(
   "auth/register",
   async (userData, { rejectWithValue }) => {
-    // TODO: Implement registration functionality
-    // 1. Make a POST request to /auth/register with userData
-    // 2. Return the response data
-    // 3. Handle errors appropriately
+    try {
+      const response = await axios.post(`${BASE_URL}/auth/register`, userData);
+      return response.data.user;
+    } catch (error) {
+      throw error;
+
+    }
   }
 );
 
 // TODO: Implement logout thunk
 export const logout = createAsyncThunk(
   "auth/logout",
-  async (_, { rejectWithValue }) => {
-    // TODO: Implement logout functionality
-    // 1. Make a POST request to /auth/logout
-    // 2. Handle errors appropriately
-  }
+  async () => {
+    
+      await axios.post(`${BASE_URL}/auth/logout`);
+      
+    }
+
 );
 
 const initialState = {
   user: null,
   isAuthenticated: false,
-  loading: true,
+  status: "idle",
   error: null,
 };
 
@@ -64,13 +74,66 @@ const authSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    builder;
-    // TODO: Add cases for checkAuthStatus
-    // TODO: Add cases for login
-    // TODO: Add cases for register
-    // TODO: Add cases for logout
-  },
+    // checkAuthStatus
+    builder
+      // checkAuthStatus
+      .addCase(checkAuthStatus.pending, (state) => {
+        state.status = "loading";
+      })
+      .addCase(checkAuthStatus.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.user = action.payload;
+        state.isAuthenticated = true;
+        state.error = null;
+      })
+      .addCase(checkAuthStatus.rejected, (state, action) => {
+        state.status = "idle";
+        state.user = null;
+        state.isAuthenticated = false;
+        state.error = action.payload || action.error.message;
+      })
+      // login
+      .addCase(login.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
+      .addCase(login.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.user = action.payload.user;
+        state.isAuthenticated = true;
+        state.error = null;
+      })
+      .addCase(login.rejected, (state, action) => {
+        state.status = "failed";
+        state.error = action.payload || action.error.message;
+      })
+      // register
+      .addCase(register.pending, (state) => {
+        state.status = "loading";
+        state.error = null;
+      })
+      .addCase(register.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.user = action.payload.user;
+        state.isAuthenticated = true;
+        state.error = null;
+      })
+      .addCase(register.rejected, (state, action) => {
+        state.status = "failed";
+        state.error = action.payload || action.error.message;
+      })
+      // logout
+      .addCase(logout.fulfilled, (state) => {
+        state.status = "idle";
+        state.isAuthenticated = false;
+        state.user = null;
+        state.error = null;
+      })
+      .addCase(logout.rejected, (state, action) => {
+        state.status = "failed";
+        state.error = action.payload || action.error.message;
+      });
+  }
 });
-
-export const { clearError } = authSlice.actions;
+//export reducer
 export default authSlice.reducer;
